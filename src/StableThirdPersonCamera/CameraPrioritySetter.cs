@@ -25,6 +25,9 @@ public class CameraPrioritySetter : MonoBehaviour
             return;
         }
 
+        if (!Character.localCharacterExists)
+            return;
+
         Cameras.FirstPersonCamera.Priority = FirstPersonDefaultPriority;
         
         var characterState = Character.localCharacter.data;

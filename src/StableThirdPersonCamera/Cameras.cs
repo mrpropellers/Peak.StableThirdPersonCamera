@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Unity.Cinemachine;
 using UnityEngine;
@@ -21,7 +22,7 @@ public static class Cameras
            && Character.localCharacter.refs.items.throwChargeLevel > 0.075f;
 
     public static bool IsAimingThrow
-        => CharacterExists && Character.localCharacter.refs.items.throwChargeLevel > 0.75f;
+        => CharacterExists && Character.localCharacter.refs.items.throwChargeLevel > 0.4f;
     
     public static bool ProbablyInThirdPerson
     {
@@ -65,34 +66,38 @@ public static class Cameras
     {
         if (!HasSetUpCameras)
             return;
+        Debug.Log("Applying config values");
         var cameraDistance = StableThirdPersonCamera.Config.WalkingCameraDistance.Value;
         FollowCamera.CameraDistance = cameraDistance;
         FollowCamera.VerticalArmLength = Mathf.Sin(12f * Mathf.Deg2Rad) * cameraDistance;
         ClimbCamera.CameraDistance = StableThirdPersonCamera.Config.ClimbingCameraDistance.Value;
     }
     
-    public static void SetUpComponents(GameObject mainCamera)
+    public static void SetUpComponents(GameObject mainCameraMovement)
     {
         StableThirdPersonCamera.LogToScreen("Setting up third person cameras...");
         StableThirdPersonCamera.RefreshConfig();
         var mainCam = MainCamera.instance;
-        if (mainCam.transform != mainCamera.transform)
+        if (mainCam.transform != mainCameraMovement.transform)
         {
             StableThirdPersonCamera.LogToScreen("Uh oh. I thought these were the same!");
         }
+        mainCam.enabled = false;
+        mainCam.GetComponent<AudioListener>().enabled = false;
 
-        PeakCameraMover = mainCamera.GetComponent<MainCameraMovement>();
+        PeakCameraMover = mainCameraMovement.GetComponent<MainCameraMovement>();
         if (!MeshHider)
         {
             MeshHider = new GameObject("Mesh Hider").AddComponent<ConditionalMeshHider>();
         }
         
-        BrainCamera = mainCamera.GetComponent<Camera>();
-        Brain = mainCamera.AddComponent<CinemachineBrain>();
-        mainCamera.AddComponent<CameraPrioritySetter>();
-        
+        BrainCamera = mainCameraMovement.GetComponent<Camera>();
+        Brain = mainCameraMovement.AddComponent<CinemachineBrain>();
+        mainCameraMovement.AddComponent<CameraPrioritySetter>();
+
+        Debug.Log("Creating dummy camera");
         MainCameraMovementPatch.SubstituteTransform = new GameObject("New Camera Target").transform;
-        var mainTf = mainCamera.transform;
+        var mainTf = mainCameraMovement.transform;
         MainCameraMovementPatch.SubstituteTransform.SetPositionAndRotation(mainTf.position, mainTf.rotation);
         var dummyObject = new GameObject("DummyCamera");
         dummyObject.transform.SetParent(MainCameraMovementPatch.SubstituteTransform);
@@ -103,11 +108,11 @@ public static class Cameras
         DummyCamera.enabled = false;
         var dummyMain = MainCameraMovementPatch.SubstituteTransform.gameObject.AddComponent<MainCamera>();
         dummyMain.cam = DummyCamera;
-        BrainCamera.GetComponent<MainCamera>().enabled = false;
+        dummyMain.gameObject.AddComponent<AudioListener>();
         // CinemachineBrain is going to take control of the camera properties for the MainCam, but MainCameraMovement
         // ALSO wants to set some camera properties, so we point MainCameraMovement at the DummyCamera and then copy
         // those properties over late
-        
+        Debug.Log("Creating backup first person camera");
         var firstPersonCam = new GameObject("FirstPersonCamera").AddComponent<CinemachineCamera>();
         firstPersonCam.Priority = CameraPrioritySetter.FirstPersonDefaultPriority;
         firstPersonCam.StandbyUpdate = CinemachineVirtualCameraBase.StandbyUpdateMode.RoundRobin;
@@ -117,12 +122,14 @@ public static class Cameras
         firstPersonCam.gameObject.AddComponent<CinemachineRotateWithFollowTarget>();
         firstPersonCam.BlendHint = CinemachineCore.BlendHints.InheritPosition;
         FirstPersonCamera = firstPersonCam;
+        Debug.Log("Binding first person properties to dummy cam properties");
         var matchCamera = firstPersonCam.gameObject.AddComponent<MatchCameraProperties>();
         matchCamera.CameraToMatch = DummyCamera;
         //mainCam.cam.enabled = false;
         //mainCam.GetComponent<AudioListener>().enabled = false;
         //FixCameraQuads();
         
+        Debug.Log("Setting up decollider");
         var obstacles = Default;
         obstacles.Enabled = true;
         obstacles.CameraRadius = .2f;
@@ -135,6 +142,7 @@ public static class Cameras
             "Terrain"
         });
         
+        Debug.Log("Creating third person follow camera.");
         var followGameObject = new GameObject("ThirdPersonFollowCamera");
         var followCam = followGameObject.AddComponent<CinemachineCamera>();
         followCam.Follow = MainCameraMovementPatch.SubstituteTransform;
@@ -149,7 +157,7 @@ public static class Cameras
         followGameObject.AddComponent<MatchCameraProperties>().CameraToMatch = DummyCamera;
         FollowCamera = followThirdPerson;
 
-        //climbCam = null;
+        Debug.Log("Creating third person climbing camera");
         var climbGameObject = new GameObject("ThirdPersonClimbCamera");
         var climbCam = climbGameObject.AddComponent<CinemachineCamera>();
         climbCam.Follow = MainCameraMovementPatch.SubstituteTransform;
@@ -163,10 +171,10 @@ public static class Cameras
         climbGameObject.AddComponent<MatchCameraProperties>().CameraToMatch = DummyCamera;
         ClimbCamera = climbThirdPerson;
 
+        Debug.Log("Creating aim camera");
         var aimAvoidance = obstacles;
         aimAvoidance.DampingIntoCollision = 0.05f;
         aimAvoidance.CameraRadius = 0.3f;
-        
         var aimGameObject = new GameObject("ThirdPersonAimCamera");
         var aimCam = aimGameObject.AddComponent<CinemachineCamera>();
         aimCam.Follow = MainCameraMovementPatch.SubstituteTransform;
@@ -185,6 +193,7 @@ public static class Cameras
         
         ApplyConfigValues();
 
+        Debug.Log("Setting up cinemachine blends");
         var toAimBlend = new CinemachineBlenderSettings.CustomBlend
         {
             To = aimCam.name, 
@@ -195,8 +204,14 @@ public static class Cameras
             From = aimCam.name, 
             Blend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.HardOut, .2f)
         };
-        var newBlends = Brain.CustomBlends.CustomBlends.Append(toAimBlend);
-        newBlends = newBlends.Append(fromAimBlend);
+        if (!Brain.CustomBlends)
+        {
+            Debug.Log("Custom blends were not instantiated. Creating now.");
+            Brain.CustomBlends = ScriptableObject.CreateInstance<CinemachineBlenderSettings>();
+        }
+
+        var newBlends = new List<CinemachineBlenderSettings.CustomBlend>()
+            {toAimBlend, fromAimBlend};
         // TODO: Need to confirm this is actually doing something... not convinced it is
         Brain.CustomBlends.CustomBlends = newBlends.ToArray();
         Brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, 1f);

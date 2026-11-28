@@ -27,8 +27,8 @@ public class AudioListenerToggler : MonoBehaviour
             return;
 
         var shouldListenOnCamera = 
-            !Settings.PutAudioListenerOnBody 
-            || Character.localCharacter.IsGhost;
+            //!Settings.PutAudioListenerOnBody || 
+            Character.localCharacter.IsGhost;
 
         _body.enabled = !shouldListenOnCamera;
         _camera.enabled = shouldListenOnCamera;

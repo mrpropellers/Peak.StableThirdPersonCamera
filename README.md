@@ -10,7 +10,6 @@ Video of mod in action here: https://bsky.app/profile/leftout.itch.io/post/3lvoc
 ## Configuration
 * FoV settings are set in the game's normal FoV Menu! I recommend something like 60 FoV + 20 extra climbing FoV for PEAK experience
 * Settings for Camera distance separately adjustable for walking and climbing. Default values are set to a middle ground between fairness and aesthetics
-* Leave AdjustAudioSpatialization on True unless you feel very strongly about changing it
 
 ## Known Issues
 * Binoculars don't work right

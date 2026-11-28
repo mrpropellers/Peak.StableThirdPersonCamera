@@ -17,12 +17,16 @@ public class ConditionalMeshHider : MonoBehaviour
         
         if (PlayerBodyHider == null)
         {
+            if (!Character.localCharacterExists)
+                return;
             // Fetch this component because it has direct references to all the renderers we care about
             PlayerBodyHider = Character.localCharacter.GetComponentInChildren<HideTheBody>();
             if (PlayerBodyHider == null)
                 return;
         }
-        
+
+        if (Character.localCharacter.data.isSkeleton)
+            return;
         ConditionallyDisableMeshRenderers();
     }
     

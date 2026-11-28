@@ -9,13 +9,13 @@ using UnityEngine;
 
 namespace StableThirdPersonCamera;
 
-public static class Settings
-{
-    static ConfigModel Cfg => StableThirdPersonCamera.Config;
-
-    public static bool PutAudioListenerOnBody
-        => Cfg.AdjustAudioSpatialization.Value;
-}
+// public static class Settings
+// {
+//     static ConfigModel Cfg => StableThirdPersonCamera.Config;
+// 
+//     public static bool PutAudioListenerOnBody
+//         => Cfg.AdjustAudioSpatialization.Value;
+// }
 
 internal readonly record struct ConfigModel(ConfigFile configFile)
 {
@@ -38,9 +38,9 @@ internal readonly record struct ConfigModel(ConfigFile configFile)
             "How far away from the character the camera floats when climbing. Setting this higher makes the game easier.",
             new AcceptableValueRange<float>(1f, 50f)));
     // TODO: Add some config binds for commonly tweaked Cinemachine parameters (collider radius, camera distance, etc.)
-    public readonly ConfigEntry<bool> AdjustAudioSpatialization = configFile.Bind("StableCamera", nameof(AdjustAudioSpatialization),
-        true, new ConfigDescription("PEAK's sound effects are mastered assuming the camera is inside the player.  " +
-            "When the camera is farther from the player, the audio would be much quieter as a result. We correct for this by moving the camera's audio listener onto the player, " +
-            "which keeps it sounding like it did before, but is a less realistic audio presentation. Set this to false for more 'realism,' but much quieter SFX."));
+    // public readonly ConfigEntry<bool> AdjustAudioSpatialization = configFile.Bind("StableCamera", nameof(AdjustAudioSpatialization),
+    //     true, new ConfigDescription("PEAK's sound effects are mastered assuming the camera is inside the player.  " +
+    //         "When the camera is farther from the player, the audio would be much quieter as a result. We correct for this by moving the camera's audio listener onto the player, " +
+    //         "which keeps it sounding like it did before, but is a less realistic audio presentation. Set this to false for more 'realism,' but much quieter SFX."));
     public ConfigFile configFile { get; } = configFile;
 }

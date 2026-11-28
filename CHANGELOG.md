@@ -1,3 +1,10 @@
+3.0.0
+* Bumped version number to match PEAK major version
+* Fixed book of bones not bonesifying
+* Transition to aiming mode is faster when charging a throw
+* Hopefully fixed issues with voice not working in multiplayer sessions (needs more testing)
+* Removed audio spatialization setting (it was stupid)
+
 1.42.2
 * Removed ExtraClimbingFoV config value (uses the in-game setting instead)
 * Tuned camera distances to feel fairer
